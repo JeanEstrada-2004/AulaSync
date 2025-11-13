@@ -1,0 +1,21 @@
+@import '../tokens.css';
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius: var(--radius); font-weight: 500; }
+.btn-primary { background: var(--color-brand); color:#fff; }
+.btn-primary:hover { filter: brightness(0.95); }
+.btn-secondary { background:#f1f5f9; color:#0f172a; }
+.btn-secondary:hover { background:#e2e8f0; }
+.btn-danger { background:#fee2e2; color:#991b1b; }
+
+/* Inputs */
+.input, .select, .textarea { border:1px solid #e2e8f0; padding:8px; border-radius: var(--radius); width:100%; }
+.label { display:block; font-size: 13px; color: var(--color-muted); margin-bottom: 4px; }
+
+/* Layout helpers */
+.page { padding: var(--space-4); }
+.page-title { font-size:20px; font-weight:600; margin-bottom: var(--space-3); }
+.toolbar { display:flex; gap: var(--space-2); align-items:center; margin: var(--space-2) 0; }
+.section { margin: var(--space-4) 0; }
+.section-title { font-weight:600; margin-bottom: var(--space-2); }
+

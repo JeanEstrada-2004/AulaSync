@@ -1,0 +1,20 @@
+// src/services/auth.ts
+export async function login(email: string, password: string, role: \x27STUDENT\x27|\x27TEACHER\x27|\x27DIRECTOR\x27|\x27TECH\x27 = \x27TEACHER\x27) {\n  const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {\n    method: "POST",\n    headers: { "Content-Type": "application/json" },\n    body: JSON.stringify({ email, password, role }),\n  });\n  if (!res.ok) throw new Error("Credenciales inv·lidas");\n  const data = await res.json();\n  localStorage.setItem("token", data.token);\n  return data;\n}\n/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error("Credenciales inv√°lidas");
+  const data = await res.json();
+  localStorage.setItem("token", data.token);
+  return data;
+}
+
+export function getToken() {
+  return localStorage.getItem("token");
+}
+
+export function logout() {
+  localStorage.removeItem("token");
+}
+\nexport async function register(name: string, email: string, password: string, role: \x27STUDENT\x27|\x27TEACHER\x27|\x27DIRECTOR\x27|\x27TECH\x27) {\n  const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/register`, {\n    method: \x27POST\x27,\n    headers: { \x27Content-Type\x27: \x27application/json\x27 },\n    body: JSON.stringify({ name, email, password, role })\n  })\n  if (!res.ok) throw new Error(\x27Registro inv·lido\x27)\n  const data = await res.json()\n  localStorage.setItem(\x27token\x27, data.token)\n  return data\n}\n

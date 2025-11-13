@@ -1,0 +1,16 @@
+﻿{
+    "ops":  [
+                {
+                    "entity":  "note",
+                    "payload":  {
+                                    "id":  "6bbc5f36-145f-4a29-8a46-9fb180161a68",
+                                    "text":  "Observación inicial",
+                                    "created_at":  "2025-11-05T02:45:20.7010194Z",
+                                    "created_by_role":  "TEACHER",
+                                    "classroom_id":  "eb9eba12-35ab-47a1-b7e8-e37cc7ca2e84",
+                                    "student_id":  "eb616a5a-30c1-449c-9f67-f884a6ba9a8c",
+                                    "updated_at":  "2025-11-05T02:45:20.7010194Z"
+                                }
+                }
+            ]
+}

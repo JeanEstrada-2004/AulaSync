@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: AulaSync API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8000
+paths:
+  /api/auth/login:
+    post:
+      summary: Login docente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+            example:
+              email: doc@demo.edu
+              password: demo123
+      responses:
+        "200":
+          description: Token generado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        "401":
+          description: Credenciales inválidas
+
+  /api/sync/batch:
+    post:
+      summary: Sincronización por lotes (offline-first)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncBatchRequest'
+            example:
+              deviceId: pwa-123
+              deviceTs: 2025-10-17T17:00:00Z
+              ops:
+                - opId: "1"
+                  entity: Classroom
+                  opType: UPSERT
+                  payload:
+                    id: c1
+                    name: 5A
+                    teacherId: t1
+                  ts: 2025-10-17T16:58:11Z
+                - opId: "2"
+                  entity: Grade
+                  opType: UPSERT
+                  payload:
+                    id: g1
+                    assessmentId: a1
+                    studentId: s7
+                    score: 16
+                    updated_at: 2025-10-17T16:59:00Z
+                    updated_by_role: TEACHER
+                  ts: 2025-10-17T16:59:01Z
+      responses:
+        "200":
+          description: Resultado de aplicación de lote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncBatchResponse'
+              example:
+                applied: ["1","2"]
+                conflicts: []
+                summary:
+                  - classroomId: c1
+                    period: 2025-10
+                    pct_completed: 0.82
+                    avg_score: 15.3
+                    total_time: 420
+
+  /api/reports/summary:
+    get:
+      summary: Resumen por aula/periodo
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: classroom
+          required: true
+          schema: { type: string }
+        - in: query
+          name: period
+          required: true
+          schema: { type: string, example: '2025-10' }
+      responses:
+        "200":
+          description: Métricas agregadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classroomId: { type: string }
+                  period: { type: string }
+                  pct_completed: { type: number }
+                  avg_score: { type: number }
+                  total_time: { type: integer }
+              example:
+                classroomId: c1
+                period: 2025-10
+                pct_completed: 0.82
+                avg_score: 15.3
+                total_time: 420
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SyncOperation:
+      type: object
+      properties:
+        opId: { type: string }
+        entity: { type: string, enum: [Teacher, Classroom, Student, Assessment, Grade] }
+        opType: { type: string, enum: [UPSERT, DELETE] }
+        payload: { type: object }
+        ts: { type: string, format: date-time }
+
+    SyncBatchRequest:
+      type: object
+      properties:
+        deviceId: { type: string }
+        deviceTs: { type: string, format: date-time }
+        ops:
+          type: array
+          items: { $ref: '#/components/schemas/SyncOperation' }
+      required: [deviceId, deviceTs, ops]
+
+    SyncBatchResponse:
+      type: object
+      properties:
+        applied:
+          type: array
+          items: { type: string }
+        conflicts:
+          type: array
+          items:
+            type: object
+            properties:
+              opId: { type: string }
+              reason: { type: string }
+        summary:
+          type: array
+          items:
+            type: object
+            properties:
+              classroomId: { type: string }
+              period: { type: string }
+              pct_completed: { type: number }
+              avg_score: { type: number }
+              total_time: { type: integer }
+

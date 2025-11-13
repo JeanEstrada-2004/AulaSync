@@ -1,0 +1,5 @@
+@import '../tokens.css';
+
+.navbar { background:#fff; border-bottom:1px solid #e2e8f0; }
+.navbar .brand { font-weight:700; }
+

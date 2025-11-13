@@ -1,0 +1,11 @@
+﻿@import './styles/tokens.css';
+@import './styles/components/ui.css';
+@import './styles/components/icons.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-gray-50 text-gray-900; }
+
+/* Design tokens + base UI helpers */

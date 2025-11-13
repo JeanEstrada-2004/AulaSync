@@ -1,0 +1,482 @@
+@import '../tokens.css';
+
+.aula-detalle-page {
+  padding: 0;
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+.page-header {
+  background: white;
+  padding: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-primary-800);
+  margin-bottom: 0.5rem;
+}
+
+.page-header p {
+  color: var(--color-muted);
+  font-size: 1.125rem;
+}
+
+.controls-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: white;
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.tabs-container {
+  overflow-x: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tab-button {
+  padding: 0.75rem 1.5rem;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.tab-button:hover {
+  background: var(--color-primary-50);
+  color: var(--color-primary-700);
+}
+
+.tab-button.active {
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+  font-weight: 600;
+}
+
+.global-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.refresh-message {
+  font-size: 0.875rem;
+  color: var(--color-success-600);
+  background: var(--color-success-50);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-success-200);
+}
+
+.tab-content {
+  padding: 2rem;
+}
+
+.tab-panel {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panel-header h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-primary-800);
+  margin-bottom: 0.5rem;
+}
+
+.panel-header p {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.panel-actions {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-primary-25);
+}
+
+.action-group {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+}
+
+.action-group.vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.5rem;
+}
+
+.form-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+}
+
+.form-label {
+  font-weight: 600;
+  color: var(--color-primary-700);
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.form-input,
+.form-select {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  background: white;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--color-primary-300);
+  box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+}
+
+.panel-content {
+  padding: 2rem;
+}
+
+/* Estudiantes Grid */
+.students-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.student-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--color-primary-50);
+  border-radius: 8px;
+  border: 1px solid var(--color-primary-200);
+  transition: all 0.2s ease;
+}
+
+.student-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.student-avatar {
+  font-size: 2rem;
+}
+
+.student-info h4 {
+  margin: 0 0 0.25rem 0;
+  color: var(--color-primary-800);
+  font-size: 1.125rem;
+}
+
+.student-id {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+/* Materias Grid */
+.subjects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+}
+
+.subject-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--color-primary-50);
+  border-radius: 8px;
+  border: 1px solid var(--color-primary-200);
+}
+
+.subject-icon {
+  font-size: 2rem;
+}
+
+.subject-info h4 {
+  margin: 0;
+  color: var(--color-primary-800);
+  font-size: 1.125rem;
+}
+
+/* Tabla de Calificaciones */
+.grades-section {
+  width: 100%;
+}
+
+.section-header {
+  margin-bottom: 1.5rem;
+}
+
+.section-header h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-primary-800);
+  margin-bottom: 0.5rem;
+}
+
+.section-header p {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.grades-table-container {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.grades-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grades-table th {
+  background: var(--color-primary-50);
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-primary-700);
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.grades-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.grades-table tr:last-child td {
+  border-bottom: none;
+}
+
+.student-cell {
+  width: 40%;
+}
+
+.grade-cell {
+  width: 30%;
+}
+
+.action-cell {
+  width: 30%;
+}
+
+.grade-input-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 120px;
+}
+
+.grade-input {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  width: 70px;
+  text-align: center;
+}
+
+.grade-input:focus {
+  outline: none;
+  border-color: var(--color-primary-300);
+  box-shadow: 0 0 0 2px rgba(66, 153, 225, 0.1);
+}
+
+.grade-max {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Estados */
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.loading-state p,
+.empty-state h3 {
+  color: var(--color-primary-700);
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  color: var(--color-muted);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid transparent;
+  border-top: 4px solid var(--color-primary-600);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Botones */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-primary-600);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-700);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--color-primary-700);
+  border-color: var(--color-primary-200);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-300);
+}
+
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+
+.btn-icon {
+  font-size: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .page-header {
+    padding: 1.5rem 1rem;
+  }
+  
+  .controls-bar {
+    padding: 1rem;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  
+  .tabs {
+    justify-content: flex-start;
+  }
+  
+  .tab-content {
+    padding: 1rem;
+  }
+  
+  .panel-header,
+  .panel-actions,
+  .panel-content {
+    padding: 1rem;
+  }
+  
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .form-group {
+    min-width: auto;
+  }
+  
+  .action-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .students-grid,
+  .subjects-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .grades-table {
+    font-size: 0.875rem;
+  }
+  
+  .grades-table th,
+  .grades-table td {
+    padding: 0.75rem 0.5rem;
+  }
+}

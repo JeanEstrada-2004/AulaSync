@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { db, CacheStudent, CacheAssessment, CacheTask, CacheSubmission, CacheNote, CacheAttendance, CacheGrade } from '@data/db'
+import { enqueue, cache } from '@data/local'
+import { getJSON, download } from '@services/api'
+import { refreshClassroomFromAPI } from '@services/refresh'
+import { v4 as uuid } from 'uuid'
+
+type Tab = 'estudiantes'|'eval'|'asistencia'|'tareas'|'notas'|'reportes'|'export'
+
+export default function AulaDetalle() {
+  const { id: classroomId } = useParams()
+  const [tab, setTab] = useState<Tab>('estudiantes')
+  const [students, setStudents] = useState<CacheStudent[]>([])
+  const [assessments, setAssessments] = useState<CacheAssessment[]>([])
+  const [tasks, setTasks] = useState<CacheTask[]>([])
+  const [notes, setNotes] = useState<CacheNote[]>([])
+  const [gradesMap, setGradesMap] = useState<Record<string, CacheGrade[]>>({})
+
+  async function loadBase() {
+    const s = await db.cache_students.where('classroom_id').equals(classroomId!).toArray()
+    const a = await db.cache_assessments.where('classroom_id').equals(classroomId!).toArray()
+    const t = await db.cache_tasks.where('classroom_id').equals(classroomId!).toArray()
+    const n = await db.cache_notes.where('classroom_id').equals(classroomId!).toArray()
+    setStudents(s); setAssessments(a); setTasks(t); setNotes(n)
+    const map: Record<string, CacheGrade[]> = {}
+    for (const as of a) {
+      map[as.id] = await db.cache_grades.where('assessment_id').equals(as.id).toArray()
+    }
+    setGradesMap(map)
+  }
+  useEffect(() => { loadBase() }, [classroomId])
+
+  async function refreshStudents() {
+    const rows = await getJSON<CacheStudent[]>(`/classrooms/${classroomId}/students`)
+    await db.cache_students.bulkPut(rows); await loadBase()
+  }
+  async function refreshAssessments() {
+    const rows = await getJSON<CacheAssessment[]>(`/classrooms/${classroomId}/assessments`)
+    await db.cache_assessments.bulkPut(rows); await loadBase()
+  }
+  async function refreshTasks() {
+    const rows = await getJSON<CacheTask[]>(`/classrooms/${classroomId}/tasks`)
+    await db.cache_tasks.bulkPut(rows); await loadBase()
+  }
+
+  // Estudiantes
+  const [stuName, setStuName] = useState('')
+  async function addStudent() {
+    if (!stuName.trim()) return
+    const id = uuid(); const s: CacheStudent = { id, name: stuName.trim(), classroom_id: classroomId! }
+    await enqueue('student', s); await cache.student(s); setStuName(''); await loadBase()
+  }
+
+  // Evaluaciones & Notas
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState(new Date().toISOString())
+  const [activeAssess, setActiveAssess] = useState<string>('')
+  async function createAssessment() {
+    const id = uuid(); const a: CacheAssessment = { id, classroom_id: classroomId!, title: title || 'Evaluación', date }
+    await enqueue('assessment', a); await cache.assessment(a); setTitle(''); setActiveAssess(id); await loadBase()
+  }
+  async function saveScore(studentId: string, score: number) {
+    if (!activeAssess) { alert('Selecciona evaluación'); return }
+    let existing = await db.cache_grades.where({ assessment_id: activeAssess, student_id: studentId }).first()
+    if (!existing) {
+      const id = uuid();
+      const g: CacheGrade = { id, assessment_id: activeAssess, student_id: studentId, score, updated_at: new Date().toISOString(), updated_by_role: 'TEACHER' }
+      await enqueue('grade', g); await cache.grade(g)
+    } else {
+      const upd = { id: existing.id, score, updated_by_role: 'TEACHER' }
+      await enqueue('grade', upd)
+      await db.cache_grades.update(existing.id, { score })
+    }
+    await loadBase()
+  }
+
+  // Asistencia
+  const [attDate, setAttDate] = useState(new Date().toISOString().slice(0,10))
+  const [att, setAtt] = useState<Record<string, CacheAttendance['status']>>({})
+  function setStatus(id: string, v: CacheAttendance['status']) { setAtt(p => ({ ...p, [id]: v })) }
+  async function saveAttendance() {
+    for (const s of students) {
+      const status = att[s.id]; if (!status) continue
+      const a: CacheAttendance = { id: uuid(), classroom_id: classroomId!, student_id: s.id, date: attDate, status, updated_by_role: 'TEACHER' }
+      await enqueue('attendance', a); await cache.attendance(a)
+    }
+    setAtt({})
+  }
+
+  // Tareas & Entregas
+  const [taskTitle, setTaskTitle] = useState('')
+  const [due, setDue] = useState('')
+  async function createTask() {
+    const t: CacheTask = { id: uuid(), classroom_id: classroomId!, title: taskTitle || 'Tarea', due_date: due || undefined }
+    await enqueue('task', t); await cache.task(t); setTaskTitle(''); setDue(''); await loadBase()
+  }
+
+  const [selectedTask, setSelectedTask] = useState<string>('')
+  async function addSubmission(stuId: string) {
+    if (!selectedTask) { alert('Selecciona tarea'); return }
+    const sub: CacheSubmission = { id: uuid(), task_id: selectedTask, student_id: stuId, updated_at: new Date().toISOString(), updated_by_role: 'TEACHER' }
+    await enqueue('submission', sub); await cache.submission(sub)
+  }
+  async function gradeSubmission(subId: string, grade: number) {
+    await enqueue('submission', { id: subId, grade, updated_by_role: 'TEACHER' })
+    await db.cache_submissions.update(subId, { grade })
+  }
+
+  // Observaciones
+  const [noteText, setNoteText] = useState('')
+  async function addNote(stuId?: string) {
+    if (!noteText.trim()) return
+    const n: CacheNote = { id: uuid(), classroom_id: classroomId!, student_id: stuId, text: noteText.trim(), created_by_role: 'TEACHER', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+    await enqueue('note', n); await cache.note(n); setNoteText(''); await loadBase()
+  }
+
+  // Reportes
+  const [period, setPeriod] = useState(new Date().toISOString().slice(0,7))
+  const [summary, setSummary] = useState<any>(null)
+  const [dist, setDist] = useState<any>(null)
+  const [bins, setBins] = useState(5)
+  const [studentForProgress, setStudentForProgress] = useState<string>('')
+  const [progress, setProgress] = useState<any[]>([])
+  async function loadSummary() { setSummary(await getJSON(`/reports/summary?classroom=${classroomId}&period=${period}`)) }
+  async function loadDistribution(assessId: string) { setDist(await getJSON(`/reports/grade-distribution?assessment=${assessId}&bins=${bins}`)) }
+  async function loadProgress() { if (studentForProgress) setProgress((await getJSON(`/reports/student/${studentForProgress}/progress?classroom=${classroomId}`)).series) }
+
+  // Export
+  function exportGrades() { download(`/export/classroom/${classroomId}/grades.csv`, `grades_${classroomId}.csv`) }
+  function exportAttendance() { download(`/export/classroom/${classroomId}/attendance.csv`, `attendance_${classroomId}.csv`) }
+
+  // Outbox viewer
+  const [outbox, setOutbox] = useState<any[]>([])
+  async function refreshOutbox(){ setOutbox(await db.outbox.orderBy('ts').toArray()) }
+  useEffect(() => { refreshOutbox() }, [])
+
+  const [refreshing, setRefreshing] = useState(false)
+  const [refMsg, setRefMsg] = useState('')
+
+  async function doRefreshAll() {
+    if (!classroomId) return
+    setRefreshing(true)
+    try {
+      const r = await refreshClassroomFromAPI(classroomId)
+      setRefMsg(`↑ students:${r.students}, assessments:${r.assessments}, grades:${r.grades}, attendance:${r.attendance}, tasks:${r.tasks}, submissions:${r.submissions}, notes:${r.notes}`)
+      await loadBase()
+    } finally {
+      setRefreshing(false)
+      setTimeout(()=>setRefMsg(''), 4000)
+    }
+  }
+
+  return (
+    <div className="p-4">
+      <div className="flex gap-2 mb-3">
+        {(['estudiantes','eval','asistencia','tareas','notas','reportes','export'] as Tab[]).map(t => (
+          <button key={t} className={tab===t? 'font-bold underline':''} onClick={()=>setTab(t)}>{t}</button>
+        ))}
+        <button onClick={doRefreshAll} disabled={refreshing} className="ml-4">{refreshing?'Actualizando...':'Refrescar desde API'}</button>
+        {refMsg && <span className="text-xs text-gray-600">{refMsg}</span>}
+      </div>
+
+      {tab==='estudiantes' && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <input className="border p-2" placeholder="Nombre estudiante" value={stuName} onChange={e=>setStuName(e.target.value)} />
+            <button onClick={addStudent}>Agregar</button>
+            <button onClick={refreshStudents}>Refrescar API</button>
+          </div>
+          <ul>{students.map(s=> <li key={s.id}>{s.name}</li>)}</ul>
+        </div>
+      )}
+
+      {tab==='eval' && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <input className="border p-2" placeholder="Título" value={title} onChange={e=>setTitle(e.target.value)} />
+            <input className="border p-2" value={date} onChange={e=>setDate(e.target.value)} />
+            <button onClick={createAssessment}>Nueva evaluación</button>
+            <select value={activeAssess} onChange={e=>setActiveAssess(e.target.value)}>
+              <option value="">-- Selecciona --</option>
+              {assessments.map(a=> <option key={a.id} value={a.id}>{a.title}</option>)}
+            </select>
+            <button onClick={refreshAssessments}>Refrescar API</button>
+          </div>
+          <table><thead><tr><th>Estudiante</th><th>Score</th></tr></thead><tbody>
+            {students.map(s=> (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td>
+                  <input type="number" min={0} max={20} className="border p-1" onBlur={(e)=>saveScore(s.id, Number(e.currentTarget.value||0))} />
+                </td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      )}
+
+      {tab==='asistencia' && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <input className="border p-2" value={attDate} onChange={e=>setAttDate(e.target.value)} />
+            <button onClick={saveAttendance}>Guardar</button>
+          </div>
+          <table><thead><tr><th>Estudiante</th><th>Status</th></tr></thead><tbody>
+            {students.map(s=> (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td>
+                  <select className="border p-1" value={att[s.id]||''} onChange={e=>setStatus(s.id, e.target.value as any)}>
+                    <option value="">-</option>
+                    {['present','absent','late','justified'].map(x=> <option key={x} value={x}>{x}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      )}
+
+      {tab==='tareas' && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <input className="border p-2" placeholder="Título" value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} />
+            <input className="border p-2" placeholder="due_date (ISO)" value={due} onChange={e=>setDue(e.target.value)} />
+            <button onClick={createTask}>Nueva tarea</button>
+            <select value={selectedTask} onChange={e=>setSelectedTask(e.target.value)}>
+              <option value="">-- Tarea --</option>
+              {tasks.map(t=> <option key={t.id} value={t.id}>{t.title}</option>)}
+            </select>
+            <button onClick={refreshTasks}>Refrescar API</button>
+          </div>
+          <table><thead><tr><th>Estudiante</th><th>Entrega</th></tr></thead><tbody>
+            {students.map(s=> (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td><button onClick={()=>addSubmission(s.id)}>Registrar entrega</button></td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      )}
+
+      {tab==='notas' && (
+        <div>
+          <div className="flex gap-2 mb-2">
+            <input className="border p-2 w-96" placeholder="Observación" value={noteText} onChange={e=>setNoteText(e.target.value)} />
+            <button onClick={()=>addNote()}>Agregar (aula)</button>
+          </div>
+          <ul>{notes.map(n=> <li key={n.id}>{n.text}</li>)}</ul>
+        </div>
+      )}
+
+      {tab==='reportes' && (
+        <div className="space-y-3">
+          <div>
+            <h3>Resumen</h3>
+            <input className="border p-1" value={period} onChange={e=>setPeriod(e.target.value)} />
+            <button onClick={loadSummary}>Cargar</button>
+            {summary && <div>Total: {summary.total} | Prom: {summary.avgScore}</div>}
+          </div>
+          <div>
+            <h3>Distribución de notas</h3>
+            <select onChange={e=>loadDistribution(e.target.value)}>
+              <option value="">-- evaluación --</option>
+              {assessments.map(a=> <option key={a.id} value={a.id}>{a.title}</option>)}
+            </select>
+            {dist && <pre className="bg-gray-100 p-2 inline-block">{JSON.stringify(dist.buckets)}</pre>}
+          </div>
+          <div>
+            <h3>Progreso estudiante</h3>
+            <select value={studentForProgress} onChange={e=>setStudentForProgress(e.target.value)}>
+              <option value="">-- estudiante --</option>
+              {students.map(s=> <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+            <button onClick={loadProgress}>Cargar</button>
+            {progress?.length>0 && <table><thead><tr><th>Fecha</th><th>Score</th></tr></thead><tbody>{progress.map((p,i)=>(<tr key={i}><td>{p.date?.slice(0,10)}</td><td>{p.score}</td></tr>))}</tbody></table>}
+          </div>
+        </div>
+      )}
+
+      {tab==='export' && (
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <button onClick={exportGrades}>Descargar notas CSV</button>
+            <button onClick={exportAttendance}>Descargar asistencia CSV</button>
+          </div>
+          <div>
+            <h3>Outbox</h3>
+            <button onClick={refreshOutbox}>Refrescar</button>
+            <ul className="text-xs">
+              {outbox.map(o=> <li key={o.id}>{o.entity} — {o.ts} — {JSON.stringify(o.payload).slice(0,120)}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

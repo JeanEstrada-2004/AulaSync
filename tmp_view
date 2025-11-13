@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react'
+import { db, CacheClassroom } from '@data/db'
+import { createClassroom } from '@data/repositories/classrooms'
+import { getJSON } from '@services/api'
+import { refreshClassroomFromAPI } from '@services/refresh'
+import '@/styles/pages/aulas.css'
+
+export default function Aulas() {
+  const [items, setItems] = useState<CacheClassroom[]>([])
+  const [name, setName] = useState('')
+  const [teacherId, setTeacherId] = useState('')
+
+  async function load() {
+    try {
+      if (db.cache_classrooms) {
+        setItems(await db.cache_classrooms.toArray())
+      } else {
+        setItems([])
+      }
+    } catch (e) {
+      console.error('Error leyendo cache_classrooms', e)
+      setItems([])
+    }
+    const s = await db.settings.get('singleton')
+    setTeacherId(s?.teacherId || '')
+  }
+  useEffect(() => { load() }, [])
+
+  async function refresh() {
+    const s = await db.settings.get('singleton')
+    if (!s?.teacherId) { alert('Configura teacherId en Settings'); return }
+    const data = await getJSON<CacheClassroom[]>(`/classrooms?teacher=${s.teacherId}`)
+    await db.cache_classrooms.bulkPut(data)
+    await load()
+  }
+
+  async function add() {
+    if (!name.trim()) return
+    const s = await db.settings.get('singleton')
+    if (!s?.teacherId) { alert('Configura teacherId en Settings antes de crear aulas'); return }
+    await createClassroom(name.trim(), s.teacherId)
+    setName('')
+    await load()
+  }
+
+  return (
+    <div className="p-4 page page-aulas">
+      <h2>Aulas</h2>
+      <p className="help">
+        - <b>Crear aula (offline)</b>: crea un aula en el dispositivo y la encola para sincronizar (usa el <i>Teacher ID</i> de Settings).
+        - <b>Refrescar desde API</b>: trae aulas del backend para el <i>Teacher ID</i> configurado y actualiza la caché local.
+        - <b>Refrescar</b> (a la derecha de cada aula): trae alumnos, evaluaciones, notas, asistencia, tareas y observaciones de esa aula.
+        Usa la barra inferior para <b>Sincronizar ahora</b> y enviar los cambios pendientes.
+      </p>
+      <div className="toolbar">
+        <input className="border p-2" placeholder="Nombre del aula" value={name} onChange={e=>setName(e.target.value)} />
+        <button onClick={add}>Crear aula (offline)</button>
+        <button onClick={refresh}>Refrescar desde API</button>
+      </div>
+      <ul className="list">
+        {items.map(c => (
+          <li key={c.id} className="row">
+            <a className="name" href={`/aulas/${c.id}`}>{c.name}</a>
+            <button className="text-xs" onClick={async ()=>{ const r = await refreshClassroomFromAPI(c.id); alert(`Actualizado: s:${r.students} a:${r.assessments} g:${r.grades} t:${r.tasks} sub:${r.submissions} att:${r.attendance} n:${r.notes}`) }}>Refrescar</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
